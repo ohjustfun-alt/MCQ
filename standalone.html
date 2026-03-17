@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MCQ Varsity - Standalone</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Dancing+Script:wght@400..700&family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ["Hind Siliguri", "Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+                        script: ["Dancing Script", "cursive"],
+                    },
+                    colors: {
+                        brand: {
+                            blue: '#0F2C4D',
+                            red: '#FF0032',
+                        }
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'bounce-slow': 'bounce-slow 4s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        'bounce-slow': {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        #explorer { scroll-margin-top: 100px; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        .selection\:bg-red-100::selection { background-color: #fee2e2; }
+        .selection\:text-brand-red::selection { color: #FF0032; }
+    </style>
+
+    <!-- React & Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide-react"></script>
+    
+    <!-- Framer Motion (Simplified for standalone) -->
+    <script src="https://unpkg.com/framer-motion/dist/framer-motion.js"></script>
+</head>
+<body class="min-h-screen bg-white font-sans selection:bg-red-100 selection:text-brand-red">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef, useMemo } = React;
+        const { motion, AnimatePresence } = window.Motion || { motion: ({children, ...props}) => <div {...props}>{children}</div>, AnimatePresence: ({children}) => <>{children}</> };
+        
+        // Lucide Icons
+        const { 
+            BookOpen, GraduationCap, Users, Trophy, Menu, X, ArrowRight, CheckCircle2, 
+            Clock, Star, ChevronRight, PlayCircle, FileText, Download, LayoutDashboard, 
+            BarChart3, HelpCircle, ShieldCheck, MessageSquare, Search, Filter, 
+            User: UserIcon, LogOut, MessageCircle, LayoutGrid, List, ArrowLeft, LogIn, UserPlus, Lock, Calendar, Building2, Hash, XCircle, RotateCcw
+        } = LucideReact;
+
+        // --- Utilities ---
+        function cn(...classes) {
+            return classes.filter(Boolean).join(' ');
+        }
+
+        // --- Data ---
+        const commonChapters = [
+            "অধ্যায় ১", "অধ্যায় ২", "অধ্যায় ৩", "অধ্যায় ৪", "অধ্যায় ৫",
+            "অধ্যায় ৬", "অধ্যায় ৭", "অধ্যায় ৮", "অধ্যায় ৯", "অধ্যায় ১০"
+        ];
+
+        const physicsChapters = [
+            { chapter: "প্রথম", title: "ভৌত রাশি এবং পরিমাপ", page: "১" },
+            { chapter: "দ্বিতীয়", title: "গতি", page: "৩১" },
+            { chapter: "তৃতীয়", title: "বল", page: "৬১" },
+            { chapter: "চতুর্থ", title: "কাজ, ক্ষমতা ও শক্তি", page: "৯৭" },
+            { chapter: "পঞ্চম", title: "পদার্থের অবস্থা ও চাপ", page: "১২৭" },
+            { chapter: "ষষ্ঠ", title: "বস্তুর উপর তাপের প্রভাব", page: "১৬৩" },
+            { chapter: "সপ্তম", title: "তরঙ্গ ও শব্দ", page: "১৮৭" },
+            { chapter: "অষ্টম", title: "আলোর প্রতিফলন", page: "২১১" },
+            { chapter: "নবম", title: "আলোর প্রতিসরণ", page: "২৪২" },
+            { chapter: "দশম", title: "স্থির বিদ্যুৎ", page: "২৭৮" },
+            { chapter: "একাদশ", title: "চল বিদ্যুৎ", page: "৩০৭" },
+            { chapter: "দ্বাদশ", title: "বিদ্যুতের চৌম্বক ক্রিয়া", page: "৩৩৮" },
+            { chapter: "ত্রয়োদশ", title: "আধুনিক পদার্থবিজ্ঞান ও ইলেকট্রনিক্স", page: "৩৫৫" },
+            { chapter: "চতুর্দশ", title: "জীবন বাঁচাতে পদার্থবিজ্ঞান", page: "৩৮৯" },
+        ];
+
+        const chemistryChapters = [
+            { chapter: "প্রথম", title: "রসায়নের ধারণা", page: "১" },
+            { chapter: "দ্বিতীয়", title: "পদার্থের অবস্থা", page: "১৭" },
+            { chapter: "তৃতীয়", title: "পদার্থের গঠন", page: "৩৫" },
+            { chapter: "চতুর্থ", title: "পর্যায় সারণি", page: "৫৯" },
+            { chapter: "পঞ্চম", title: "রাসায়নিক বন্ধন", page: "৮২" },
+            { chapter: "ষষ্ঠ", title: "মোলের ধারণা ও রাসায়নিক গণনা", page: "১০৯" },
+            { chapter: "সপ্তম", title: "রাসায়নিক বিক্রিয়া", page: "১৪২" },
+            { chapter: "অষ্টম", title: "রসায়ন ও শক্তি", page: "১৬৮" },
+            { chapter: "নবম", title: "এসিড-ক্ষারক সমতা", page: "২০৬" },
+            { chapter: "দশম", title: "খনিজ সম্পদ: ধাতু-অধাতু", page: "২৩৩" },
+            { chapter: "একাদশ", title: "খনিজ সম্পদ: জীবাশ্ম", page: "২৬২" },
+            { chapter: "দ্বাদশ", title: "আমাদের জীবনে রসায়ন", page: "২৮৮" },
+        ];
+
+        const subjects6to8 = [
+            { name: "বাংলা", chapters: commonChapters },
+            { name: "ইংরেজি", chapters: commonChapters },
+            { name: "গণিত", chapters: commonChapters },
+            { name: "বিজ্ঞান", chapters: commonChapters },
+            { name: "বাংলাদেশ ও বিশ্বপরিচয়", chapters: commonChapters },
+            { name: "ডিজিটাল প্রযুক্তি", chapters: commonChapters },
+            { name: "ইসলাম শিক্ষা", chapters: commonChapters },
+        ];
+
+        const subjects9to10Common = [
+            { name: "বাংলা ১ম পত্র", chapters: commonChapters },
+            { name: "English 1st Paper", chapters: commonChapters },
+            { name: "গণিত", chapters: commonChapters },
+            { name: "তথ্য ও যোগাযোগ প্রযুক্তি", chapters: commonChapters },
+        ];
+
+        const subjects9to10Science = [
+            { name: "পদার্থবিজ্ঞান", chapters: physicsChapters },
+            { name: "রসায়ন", chapters: chemistryChapters },
+            { name: "জীববিজ্ঞান", chapters: commonChapters },
+            { name: "উচ্চতর গণিত", chapters: commonChapters },
+        ];
+
+        const curriculum = [
+            { id: "6", name: "ষষ্ঠ শ্রেণী", subjects: subjects6to8 },
+            { id: "7", name: "সপ্তম শ্রেণী", subjects: subjects6to8 },
+            { id: "8", name: "অষ্টম শ্রেণী", subjects: subjects6to8 },
+            { 
+                id: "9", 
+                name: "নবম শ্রেণী", 
+                sections: [
+                    { name: "সাধারণ বিষয়সমূহ", subjects: subjects9to10Common },
+                    { name: "বিজ্ঞান বিভাগ", groups: [{ name: "বিজ্ঞান", subjects: subjects9to10Science }] }
+                ] 
+            },
+            { id: "10", name: "দশম শ্রেণী", sections: [
+                    { name: "সাধারণ বিষয়সমূহ", subjects: subjects9to10Common },
+                    { name: "বিজ্ঞান বিভাগ", groups: [{ name: "বিজ্ঞান", subjects: subjects9to10Science }] }
+                ] 
+            },
+        ];
+
+        const chemistryChapter1Questions = [
+            { id: 1, question: "রসায়ন গবেষণার একটি অত্যন্ত গুরুত্বপূর্ণ দিক হলো—", options: ["শুধু ল্যাবে থাকা", "সব সময় মাস্ক পরা", "রাসায়নিক দ্রব্যের পরিমিত ব্যবহার", "দামি বিকারক ব্যবহার করা"], correctAnswer: 2 },
+            { id: 2, question: "প্রাচীন রসায়নবিদদের কী বলা হতো?", options: ["সাইন্টিস্ট", "আলকেমিস্ট", "ফিলোসফার", "ম্যাজিশিয়ান"], correctAnswer: 1 },
+            { id: 3, question: "তুঁতের কেলাস পানি কয় অণু?", options: ["২ অণু", "৩ অণু", "৪ অণু", "৫ অণু"], correctAnswer: 3 },
+        ];
+
+        const chemistryChapter2Questions = [
+            { id: 1, question: "পদার্থের কয়টি অবস্থা?", options: ["২টি", "৩টি", "৪টি", "৫টি"], correctAnswer: 1 },
+            { id: 2, question: "ব্যাপন হার কোনটির বেশি?", options: ["কঠিন", "তরল", "গ্যাস", "সবগুলোর সমান"], correctAnswer: 2 },
+        ];
+
+        // --- Components ---
+
+        const Logo = ({ className }) => (
+            <div className={cn("flex flex-col items-center justify-center select-none", className)}>
+                <div className="flex items-baseline font-black text-3xl md:text-4xl tracking-tighter leading-none">
+                    <span className="text-brand-blue">M</span>
+                    <span className="text-brand-red">C</span>
+                    <span className="text-brand-blue">Q</span>
+                </div>
+                <div className="font-script text-brand-blue text-xl md:text-2xl -mt-3 md:-mt-4 lowercase leading-none">
+                    versity
+                </div>
+            </div>
+        );
+
+        const Auth = ({ onAuthSuccess, onClose }) => {
+            const [isLogin, setIsLogin] = useState(false);
+            const [name, setName] = useState('');
+            const [institution, setInstitution] = useState('');
+            const [mobile, setMobile] = useState('');
+            const [error, setError] = useState('');
+
+            const handleAuth = (e) => {
+                e.preventDefault();
+                setError('');
+                if (!isLogin) {
+                    if (!name || !institution || !mobile) { setError('সবগুলো ঘর পূরণ করুন'); return; }
+                    const users = JSON.parse(localStorage.getItem('users') || '[]');
+                    const newUser = { name, institution, mobile };
+                    users.push(newUser);
+                    localStorage.setItem('users', JSON.stringify(users));
+                    const loggedInUser = { ...newUser, isLoggedIn: true };
+                    localStorage.setItem('currentUser', JSON.stringify(loggedInUser));
+                    onAuthSuccess(loggedInUser);
+                } else {
+                    const users = JSON.parse(localStorage.getItem('users') || '[]');
+                    const user = users.find(u => u.mobile === mobile);
+                    if (user) {
+                        const loggedInUser = { ...user, isLoggedIn: true };
+                        localStorage.setItem('currentUser', JSON.stringify(loggedInUser));
+                        onAuthSuccess(loggedInUser);
+                    } else {
+                        setError('ব্যবহারকারী খুঁজে পাওয়া যায়নি');
+                    }
+                }
+            };
+
+            return (
+                <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
+                    <div className="bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl p-8 relative">
+                        <button onClick={onClose} className="absolute top-6 right-6 text-slate-400"><X /></button>
+                        <div className="text-center mb-8">
+                            <h2 className="text-2xl font-black text-brand-blue">{isLogin ? 'লগইন' : 'নিবন্ধন'}</h2>
+                        </div>
+                        <form onSubmit={handleAuth} className="space-y-4">
+                            {!isLogin && (
+                                <>
+                                    <input type="text" value={name} onChange={e => setName(e.target.value)} placeholder="নাম" className="w-full p-4 bg-slate-50 rounded-xl" />
+                                    <input type="text" value={institution} onChange={e => setInstitution(e.target.value)} placeholder="প্রতিষ্ঠান" className="w-full p-4 bg-slate-50 rounded-xl" />
+                                </>
+                            )}
+                            <input type="tel" value={mobile} onChange={e => setMobile(e.target.value)} placeholder="মোবাইল" className="w-full p-4 bg-slate-50 rounded-xl" />
+                            {error && <p className="text-red-500 text-sm">{error}</p>}
+                            <button type="submit" className="w-full py-4 bg-brand-blue text-white font-black rounded-xl">{isLogin ? 'লগইন' : 'নিবন্ধন'}</button>
+                        </form>
+                        <button onClick={() => setIsLogin(!isLogin)} className="w-full mt-4 text-brand-red font-bold">{isLogin ? 'নতুন অ্যাকাউন্ট' : 'লগইন করুন'}</button>
+                    </div>
+                </div>
+            );
+        };
+
+        const Leaderboard = () => {
+            const results = JSON.parse(localStorage.getItem('allResults') || '[]');
+            const sorted = [...results].sort((a, b) => b.score - a.score);
+            return (
+                <div className="space-y-4">
+                    {sorted.length === 0 ? <p className="text-center text-slate-400">কোনো ফলাফল নেই</p> : 
+                        sorted.map((r, i) => (
+                            <div key={i} className="bg-white p-6 rounded-3xl border-2 border-slate-100 flex justify-between items-center">
+                                <div>
+                                    <h3 className="font-black text-brand-blue">{r.studentName}</h3>
+                                    <p className="text-sm text-slate-500">{r.institutionName}</p>
+                                </div>
+                                <div className="text-right">
+                                    <div className="text-xl font-black text-brand-red">{r.score}</div>
+                                    <div className="text-xs text-slate-400">{r.date}</div>
+                                </div>
+                            </div>
+                        ))
+                    }
+                </div>
+            );
+        };
+
+        const CourseExplorer = ({ currentUser, onLogout, onAuthSuccess }) => {
+            const [view, setView] = useState('explorer');
+            const [selectedClass, setSelectedClass] = useState(null);
+            const [selectedSubject, setSelectedSubject] = useState(null);
+            const [selectedChapter, setSelectedChapter] = useState(null);
+            const [examQuestions, setExamQuestions] = useState([]);
+            const [userAnswers, setUserAnswers] = useState({});
+            const [currentQ, setCurrentQ] = useState(0);
+            const [timeLeft, setTimeLeft] = useState(0);
+            const [results, setResults] = useState(null);
+
+            const startExam = (chapter) => {
+                const questions = chapter.includes('১') ? chemistryChapter1Questions : chemistryChapter2Questions;
+                setExamQuestions(questions);
+                setUserAnswers({});
+                setCurrentQ(0);
+                setTimeLeft(20 * 60);
+                setView('live-exam');
+            };
+
+            useEffect(() => {
+                if (view === 'live-exam' && timeLeft > 0) {
+                    const timer = setInterval(() => setTimeLeft(t => t - 1), 1000);
+                    return () => clearInterval(timer);
+                } else if (timeLeft === 0 && view === 'live-exam') {
+                    finishExam();
+                }
+            }, [view, timeLeft]);
+
+            const finishExam = () => {
+                let correct = 0;
+                examQuestions.forEach(q => {
+                    if (userAnswers[q.id] === q.correctAnswer) correct++;
+                });
+                const res = { score: correct, correct, total: examQuestions.length };
+                setResults(res);
+                
+                const allResults = JSON.parse(localStorage.getItem('allResults') || '[]');
+                allResults.push({
+                    studentName: currentUser?.name || 'Guest',
+                    institutionName: currentUser?.institution || 'N/A',
+                    score: correct,
+                    date: new Date().toLocaleDateString('bn-BD'),
+                    timestamp: Date.now()
+                });
+                localStorage.setItem('allResults', JSON.stringify(allResults));
+                setView('results');
+            };
+
+            return (
+                <div className="max-w-4xl mx-auto">
+                    {view === 'explorer' && (
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
+                            {curriculum.map(c => (
+                                <button key={c.id} onClick={() => { setSelectedClass(c); setView('subjects'); }} className="bg-white p-8 rounded-[2.5rem] border-2 border-slate-100 hover:border-brand-red transition-all text-center">
+                                    <h3 className="text-xl font-black text-brand-blue">{c.name}</h3>
+                                </button>
+                            ))}
+                        </div>
+                    )}
+
+                    {view === 'subjects' && (
+                        <div className="space-y-4">
+                            <button onClick={() => setView('explorer')} className="flex items-center gap-2 text-brand-red font-bold mb-4"><ArrowLeft size={18}/> পিছনে</button>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                {(selectedClass.subjects || selectedClass.sections[0].subjects).map(s => (
+                                    <button key={s.name} onClick={() => { setSelectedSubject(s); setView('chapters'); }} className="p-6 bg-white rounded-3xl border-2 border-slate-100 hover:border-brand-red text-left font-black text-brand-blue">
+                                        {s.name}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {view === 'chapters' && (
+                        <div className="space-y-4">
+                            <button onClick={() => setView('subjects')} className="flex items-center gap-2 text-brand-red font-bold mb-4"><ArrowLeft size={18}/> পিছনে</button>
+                            <div className="bg-white rounded-3xl border-2 border-slate-100 overflow-hidden">
+                                {selectedSubject.chapters.map((ch, i) => (
+                                    <div key={i} className="p-6 border-b border-slate-50 flex justify-between items-center">
+                                        <span className="font-bold text-brand-blue">{typeof ch === 'string' ? ch : ch.title}</span>
+                                        {(selectedSubject.name === 'রসায়ন' && i < 2) ? 
+                                            <button onClick={() => startExam(typeof ch === 'string' ? ch : ch.chapter)} className="px-4 py-2 bg-brand-blue text-white rounded-xl text-sm font-bold">পরীক্ষা দাও</button>
+                                            : <Lock size={18} className="text-slate-300" />
+                                        }
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+
+                    {view === 'live-exam' && (
+                        <div className="bg-white p-8 rounded-[3rem] border-2 border-slate-100 shadow-xl">
+                            <div className="flex justify-between mb-8">
+                                <span className="font-black text-brand-blue">প্রশ্ন {currentQ + 1}/{examQuestions.length}</span>
+                                <span className="font-black text-brand-red">সময়: {Math.floor(timeLeft/60)}:{(timeLeft%60).toString().padStart(2,'0')}</span>
+                            </div>
+                            <h3 className="text-xl font-black text-brand-blue mb-6">{examQuestions[currentQ].question}</h3>
+                            <div className="space-y-3">
+                                {examQuestions[currentQ].options.map((opt, i) => (
+                                    <button key={i} onClick={() => setUserAnswers({...userAnswers, [examQuestions[currentQ].id]: i})} className={cn("w-full p-4 text-left rounded-2xl border-2 transition-all font-bold", userAnswers[examQuestions[currentQ].id] === i ? "border-brand-red bg-red-50 text-brand-red" : "border-slate-100 hover:border-slate-200")}>
+                                        {opt}
+                                    </button>
+                                ))}
+                            </div>
+                            <div className="mt-8 flex justify-between">
+                                <button disabled={currentQ === 0} onClick={() => setCurrentQ(currentQ - 1)} className="px-6 py-3 bg-slate-100 rounded-xl font-bold disabled:opacity-50">আগের</button>
+                                {currentQ === examQuestions.length - 1 ? 
+                                    <button onClick={finishExam} className="px-10 py-3 bg-brand-red text-white rounded-xl font-bold">শেষ করো</button> :
+                                    <button onClick={() => setCurrentQ(currentQ + 1)} className="px-10 py-3 bg-brand-blue text-white rounded-xl font-bold">পরের</button>
+                                }
+                            </div>
+                        </div>
+                    )}
+
+                    {view === 'results' && (
+                        <div className="text-center bg-white p-12 rounded-[3rem] border-2 border-slate-100 shadow-xl">
+                            <Trophy size={64} className="mx-auto text-brand-red mb-6" />
+                            <h2 className="text-3xl font-black text-brand-blue mb-2">অভিনন্দন!</h2>
+                            <p className="text-xl font-bold text-slate-500 mb-8">আপনার স্কোর: {results.score}/{results.total}</p>
+                            <button onClick={() => setView('explorer')} className="px-10 py-4 bg-brand-blue text-white font-black rounded-2xl">হোমপেজে ফিরে যাও</button>
+                        </div>
+                    )}
+
+                    {view === 'leaderboard' && (
+                        <div>
+                            <button onClick={() => setView('explorer')} className="flex items-center gap-2 text-brand-red font-bold mb-6"><ArrowLeft size={18}/> পিছনে</button>
+                            <Leaderboard />
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [currentUser, setCurrentUser] = useState(() => JSON.parse(localStorage.getItem('currentUser')));
+            const [showAuth, setShowAuth] = useState(false);
+            const [view, setView] = useState('home');
+
+            return (
+                <div className="min-h-screen flex flex-col">
+                    <nav className="fixed top-0 w-full z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 py-4">
+                        <div className="max-w-7xl mx-auto px-6 flex justify-between items-center">
+                            <button onClick={() => setView('home')}><Logo /></button>
+                            <div className="flex gap-4">
+                                {currentUser ? (
+                                    <div className="flex items-center gap-3 bg-slate-50 px-4 py-2 rounded-xl">
+                                        <span className="font-black text-brand-blue">{currentUser.name}</span>
+                                        <button onClick={() => { localStorage.removeItem('currentUser'); setCurrentUser(null); }} className="text-slate-400"><LogOut size={18}/></button>
+                                    </div>
+                                ) : (
+                                    <button onClick={() => setShowAuth(true)} className="px-6 py-2 bg-brand-blue text-white font-black rounded-xl">লগইন</button>
+                                )}
+                            </div>
+                        </div>
+                    </nav>
+
+                    <main className="pt-32 pb-20 px-6 flex-1">
+                        {view === 'home' ? (
+                            <div className="text-center max-w-4xl mx-auto">
+                                <h1 className="text-5xl md:text-7xl font-black text-brand-blue mb-8">স্কুল ও বোর্ড পরীক্ষার <span className="text-brand-red">সেরা প্রস্তুতি</span></h1>
+                                <p className="text-xl text-slate-600 mb-12 font-medium">অধ্যায়ভিত্তিক MCQ প্র্যাকটিস এবং মডেল টেস্টের মাধ্যমে তোমার পড়াশোনাকে করো সহজ।</p>
+                                <button onClick={() => setView('explorer')} className="px-12 py-6 bg-brand-blue text-white font-black text-xl rounded-2xl shadow-2xl hover:scale-105 transition-transform">পড়া শুরু করো</button>
+                                
+                                <div className="mt-24 grid grid-cols-1 md:grid-cols-3 gap-8">
+                                    <div className="bg-slate-50 p-10 rounded-[2.5rem] border border-slate-100">
+                                        <FileText className="mx-auto text-brand-blue mb-4" size={40} />
+                                        <h3 className="text-xl font-black text-brand-blue mb-2">অধ্যায়ভিত্তিক MCQ</h3>
+                                        <p className="text-slate-500 font-bold">গুরুত্বপূর্ণ প্রশ্ন নিয়ে সাজানো প্র্যাকটিস সেট।</p>
+                                    </div>
+                                    <div className="bg-slate-50 p-10 rounded-[2.5rem] border border-slate-100">
+                                        <Trophy className="mx-auto text-brand-red mb-4" size={40} />
+                                        <h3 className="text-xl font-black text-brand-blue mb-2">স্মার্ট রেজাল্ট</h3>
+                                        <p className="text-slate-500 font-bold">ইনস্ট্যান্ট রেজাল্ট এবং লিডারবোর্ড সুবিধা।</p>
+                                    </div>
+                                    <div className="bg-slate-50 p-10 rounded-[2.5rem] border border-slate-100">
+                                        <Download className="mx-auto text-brand-blue mb-4" size={40} />
+                                        <h3 className="text-xl font-black text-brand-blue mb-2">PDF ডাউনলোড</h3>
+                                        <p className="text-slate-500 font-bold">লেকচার শিট ও নোটস ডাউনলোডের সুবিধা।</p>
+                                    </div>
+                                </div>
+                            </div>
+                        ) : (
+                            <CourseExplorer currentUser={currentUser} onLogout={() => setCurrentUser(null)} onAuthSuccess={u => setCurrentUser(u)} />
+                        )}
+                    </main>
+
+                    {showAuth && <Auth onAuthSuccess={u => { setCurrentUser(u); setShowAuth(false); }} onClose={() => setShowAuth(false)} />}
+
+                    <footer className="bg-brand-blue text-slate-400 py-12 px-6 text-center">
+                        <Logo className="mb-6" />
+                        <p className="font-bold">© ২০২৬ MCQ Varsity. সর্বস্বত্ব সংরক্ষিত।</p>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
